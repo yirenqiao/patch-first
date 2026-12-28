@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/__pycache__
+.git
+data
+pipeline
+sql
+tests
+web/test-results

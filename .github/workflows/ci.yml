@@ -1,0 +1,65 @@
+# Every push: test the data pipeline, the page and the container. Pushes to main also publish the page and the image.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install pytest
+      - run: pytest -q          # also calculates the published result again from the raw data
+  page:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: web}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: browser-report, path: web/playwright-report, retention-days: 14}
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: web/dist}
+  container:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: docker compose up --build --detach --wait          # waits until the health check answers
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: The same browser tests against the running container
+        working-directory: web
+        run: npm ci && npx playwright install --with-deps chromium && npm run e2e
+        env: {BASE_URL: "http://127.0.0.1:8080"}
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}"}
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with: {context: ., push: true, tags: "ghcr.io/${{ github.repository }}:latest,ghcr.io/${{ github.repository }}:${{ github.sha }}"}
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: [data, page, container]
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

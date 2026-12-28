@@ -1,0 +1,2 @@
+// Cloudflare Workers, static files only: "npx wrangler deploy" after "npm run build" in web/.
+{ "name": "patch-first", "compatibility_date": "2026-12-01", "assets": { "directory": "./web/dist" } }
