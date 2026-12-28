@@ -89,3 +89,9 @@ def test_the_published_result_is_what_the_data_gives():
     assert a.analyse(sqlite3.connect(ROOT / "data" / "patch.db")) == before
     assert before["open"] == next(r["fix"] for r in before["rules"] if r["cvss"] == 0 and r["epss"] == 0)
     assert all(not math.isnan(v) for values in before["orders"].values() for v in values)
+
+
+def test_the_download_keeps_to_the_limit_of_the_nvd():
+    """At most 5 requests in 30 seconds without a key, and 50 with one."""
+    allowed = 50 if d.KEY else 5
+    assert math.floor(30 / d.PAUSE) + 1 <= allowed

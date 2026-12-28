@@ -10,6 +10,7 @@ import csv
 import datetime as dt
 import gzip
 import json
+import os
 import threading
 import time
 import urllib.error
@@ -23,18 +24,21 @@ KEV = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabil
 EPSS = "https://epss.empiricalsecurity.com/epss_scores-2026-01-01.csv.gz"
 START, END = dt.date(2022, 1, 1), dt.date(2026, 12, 28)          # END is not included
 FIELDS = ["cve", "published", "status", "source", "score", "severity", "version", "scored_by", "attack_vector", "privileges", "user_action", "cwe", "vendor", "product", "kev_added"]
+KEY = os.environ.get("NVD_API_KEY", "")                          # free, from https://nvd.nist.gov/developers/request-an-api-key
+PAUSE = 0.7 if KEY else 6.5                                      # the NVD allows 50 requests in 30 seconds with a key, and 5 without one
 _gate, _next = threading.Lock(), [0.0]
 
 
 def get(url: str) -> dict:
     for attempt in range(8):
-        with _gate:                                   # one request every 1.2 seconds, to stay below the limit of the NVD
+        with _gate:                                   # all threads wait here together, so the pause holds for the whole program
             wait = _next[0] - time.time()
             if wait > 0:
                 time.sleep(wait)
-            _next[0] = time.time() + 1.2
+            _next[0] = time.time() + PAUSE
         try:
-            with urllib.request.urlopen(url, timeout=120) as reply:
+            request = urllib.request.Request(url, headers={"apiKey": KEY} if KEY and url.startswith(NVD) else {})
+            with urllib.request.urlopen(request, timeout=120) as reply:
                 return json.load(reply)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ConnectionError) as error:
             print("again:", str(error)[:80], flush=True)

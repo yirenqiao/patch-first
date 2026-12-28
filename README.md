@@ -58,7 +58,7 @@ docker compose up --build                # or the container: http://localhost:80
 Calculate everything again (Python 3.11 or later, nothing to install):
 
 ```bash
-python pipeline/download.py              # only if you want new raw data
+python pipeline/download.py              # only if you want new raw data; about 20 minutes, faster with a free NVD_API_KEY
 python pipeline/load.py
 python pipeline/analyse.py
 ```
@@ -67,7 +67,7 @@ python pipeline/analyse.py
 
 | | What is checked |
 |---|---|
-| `pytest` (11) | the queries with rows whose answers are known, the curves, the interval, and that the published result comes out of the raw data again |
+| `pytest` (12) | the queries with rows whose answers are known, the curves, the interval, that the published result comes out of the raw data again, and that the download keeps to the limit of the NVD |
 | `npm test` (7) | the page says what the data says, sliders and buttons, the numbers fit together |
 | `npm run e2e` (5 on 3 devices) | a real browser: keyboard, pointer, screen width, accessibility (WCAG 2.2 AA, with axe) |
 
