@@ -11,5 +11,5 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "dark", use: { ...devices["Desktop Chrome"], colorScheme: "dark" } },
   ],
-  webServer: process.env.BASE_URL ? undefined : { command: "npx vite preview --port 4173 --strictPort", port: 4173 },
+  webServer: process.env.BASE_URL ? undefined : { command: "npx vite preview --host 127.0.0.1 --port 4173 --strictPort", url: "http://127.0.0.1:4173" },
 });
